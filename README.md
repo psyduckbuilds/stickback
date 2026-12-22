@@ -1,0 +1,53 @@
+# Stickback
+
+A Mac menu bar app for sticky notes that come back. Write one line, forget it, and it returns to your screen until you deal with it.
+
+## Install
+
+Download the latest `.dmg` from [Releases](../../releases), open it, and drag Stickback into Applications.
+Needs macOS 13 or later, on Apple silicon or Intel.
+
+Early builds aren't signed by Apple yet, so the first time it opens your Mac shows a warning.
+Go to **System Settings › Privacy & Security** and click **Open Anyway** next to Stickback.
+
+## Build it yourself
+
+- **Xcode:** open `Stickback.xcodeproj` and press Cmd-R.
+- **Terminal:** `./run.sh` (needs `xcode-select --install`). It checks the rules first, then builds and starts the app.
+
+There is no Dock icon. Look for the arrow in the menu bar. Needs macOS 13 or later.
+
+## How it works
+
+- **Option-Space** opens one line. Return saves, Esc clears, and clicking away keeps your draft.
+- Click the time under the line to change it, or type one at the end: `tomorrow 4pm`, `thu 16:30`, `in 20m`.
+- The pin in the line keeps new notes on the screen as sticky notes.
+- Notes that come back appear as sticky notes. Drag them anywhere, double-click to edit the words right on the note, right-click for more.
+- **Done** closes a note. **Later** or the time on the note changes when it returns.
+- Sending a returned note to "Next review" is a snooze. After two, you pick a time or drop it.
+- **Resize** a note from its bottom right corner. "Fit to words" in the menu puts it back.
+- **Checklist:** type `list` and Return, or `list: milk, eggs` in the capture bar.
+- **Timer:** type `timer 10m tea`, or pick one from the menu. The note rings when it ends.
+- **Groups:** drop one note on another, or use Group in the menu. A group is one stack: swipe with two fingers to turn it.
+- **Stack notes together** in the menu bar puts every note on the screen into one stack.
+- **Links** are shortened. Click one to open it.
+- **Background** in the menu has eight papers and four patterns.
+- Drag text or a link near the menu bar icon to make a note, or onto a note to add to it.
+
+Clicking a note never takes the keyboard from the app you are in.
+Everything stays in one JSON file on your Mac. The app makes no network requests.
+
+## Packaging
+
+`Packaging/package.sh` builds the app for Apple silicon and Intel and makes a disk image in `build/`.
+Without arguments it makes a test copy. With a Developer ID certificate it signs the app and has Apple check it;
+the steps are at the top of the script.
+
+GitHub builds the disk image on a Mac for every push. Push a tag such as `v0.1.1` to publish it as a release.
+To have those builds signed, add these repository secrets: `MACOS_CERT_P12` (the certificate exported as .p12, base64),
+`MACOS_CERT_PASSWORD`, `NOTARY_APPLE_ID`, `NOTARY_TEAM_ID` and `NOTARY_PASSWORD` (an app-specific password).
+
+## Files
+
+`Core.swift`, `When.swift` and `Words.swift` have the rules, tested by `Checks/main.swift`. `Store.swift` saves the data.
+`AppDelegate.swift` runs the menu bar, timer and notes. `StickyView.swift` is a note on the screen. `Paper.swift` has the glass and paper look. The `*View.swift` files are the screens.
