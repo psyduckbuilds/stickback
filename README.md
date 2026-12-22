@@ -4,6 +4,16 @@ A Mac menu bar app for sticky notes that come back. Write one line, forget it, a
 
 ## Install
 
+### With Homebrew (recommended)
+
+```sh
+brew install --cask AnandRoy01/stickback/stickback
+```
+
+Homebrew clears the download quarantine flag during install, so the app opens without a Gatekeeper warning. Update later with `brew upgrade --cask stickback`.
+
+### Manual download
+
 Download the latest `.dmg` from [Releases](../../releases), open it, and drag Stickback into Applications.
 Needs macOS 13 or later, on Apple silicon or Intel.
 
