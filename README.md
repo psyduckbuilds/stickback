@@ -63,6 +63,12 @@ GitHub builds the disk image on a Mac for every push. Push a tag such as `v0.1.1
 To have those builds signed, add these repository secrets: `MACOS_CERT_P12` (the certificate exported as .p12, base64),
 `MACOS_CERT_PASSWORD`, `NOTARY_APPLE_ID`, `NOTARY_TEAM_ID` and `NOTARY_PASSWORD` (an app-specific password).
 
+## Releasing
+
+To cut a release, raise `VERSION` in `Packaging/package.sh` and push to `main` (or push a `v*` tag). GitHub builds the disk image, publishes the release, and updates the [Homebrew tap](https://github.com/AnandRoy01/homebrew-stickback) so `brew upgrade --cask stickback` picks up the new build.
+
+The tap update needs one repository secret, `TAP_TOKEN`: a fine-grained personal access token with **Contents: read and write** on `AnandRoy01/homebrew-stickback`. Without it the build still publishes the release and just skips the cask bump.
+
 ## Files
 
 `Core.swift`, `When.swift` and `Words.swift` have the rules, tested by `Checks/main.swift`. `Store.swift` saves the data.
