@@ -16,7 +16,7 @@ A Mac menu bar app for sticky notes that come back. Write one line, forget it, a
 brew install --cask psyduckbuilds/stickback/stickback
 ```
 
-Early builds aren't signed by Apple yet, so your Mac may show a warning the first time you open Stickback. If it does, go to **System Settings › Privacy & Security** and click **Open Anyway**.
+Homebrew may ask whether you trust this cask. Type `y` to continue. The first time you open Stickback, your Mac shows a warning: [here's what to click](#first-time-you-open-it).
 
 Update later with `brew upgrade --cask stickback`.
 
@@ -25,8 +25,17 @@ Update later with `brew upgrade --cask stickback`.
 Download the latest `.dmg` from [Releases](../../releases), open it, and drag Stickback into Applications.
 Needs macOS 13 or later, on Apple silicon or Intel.
 
-Early builds aren't signed by Apple yet, so the first time it opens your Mac shows a warning.
-Go to **System Settings › Privacy & Security** and click **Open Anyway** next to Stickback.
+## First time you open it
+
+Stickback isn't signed with a paid Apple developer account, so the first time you open it your Mac says **“Stickback” Not Opened** and that Apple could not verify it. This happens whether you use Homebrew or the disk image.
+
+<img src="assets/first-open-warning.png" alt="The macOS message: Stickback Not Opened, with the buttons Done and Move to Bin" width="260">
+
+1. Click **Done**. Don't click **Move to Bin** (or **Move to Trash**), which deletes the app.
+2. Open **System Settings › Privacy & Security** and scroll down to **Security**.
+3. Next to the message about Stickback, click **Open Anyway**, then confirm.
+
+You do this once. You may see it again after an update. If you'd rather not, you can read the code and [build it yourself](#build-it-yourself).
 
 ## Build it yourself
 
