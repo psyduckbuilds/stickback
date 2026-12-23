@@ -16,7 +16,9 @@ A Mac menu bar app for sticky notes that come back. Write one line, forget it, a
 brew install --cask psyduckbuilds/stickback/stickback
 ```
 
-Homebrew clears the download quarantine flag during install, so the app opens without a Gatekeeper warning. Update later with `brew upgrade --cask stickback`.
+Early builds aren't signed by Apple yet, so your Mac may show a warning the first time you open Stickback. If it does, go to **System Settings › Privacy & Security** and click **Open Anyway**.
+
+Update later with `brew upgrade --cask stickback`.
 
 ### Manual download
 
@@ -73,3 +75,7 @@ The tap update needs one repository secret, `TAP_TOKEN`: a fine-grained personal
 
 `Core.swift`, `When.swift` and `Words.swift` have the rules, tested by `Checks/main.swift`. `Store.swift` saves the data.
 `AppDelegate.swift` runs the menu bar, timer and notes. `StickyView.swift` is a note on the screen. `Paper.swift` has the glass and paper look. The `*View.swift` files are the screens.
+
+## License
+
+[MIT](LICENSE)
