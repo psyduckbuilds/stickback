@@ -13,7 +13,7 @@ A Mac menu bar app for sticky notes that come back. Write one line, forget it, a
 ### With Homebrew (recommended)
 
 ```sh
-brew install --cask AnandRoy01/stickback/stickback
+brew install --cask psyduckbuilds/stickback/stickback
 ```
 
 Homebrew clears the download quarantine flag during install, so the app opens without a Gatekeeper warning. Update later with `brew upgrade --cask stickback`.
@@ -65,9 +65,9 @@ To have those builds signed, add these repository secrets: `MACOS_CERT_P12` (the
 
 ## Releasing
 
-To cut a release, raise `VERSION` in `Packaging/package.sh` and push to `main` (or push a `v*` tag). GitHub builds the disk image, publishes the release, and updates the [Homebrew tap](https://github.com/AnandRoy01/homebrew-stickback) so `brew upgrade --cask stickback` picks up the new build.
+To cut a release, raise `VERSION` in `Packaging/package.sh` and push to `main` (or push a `v*` tag). GitHub builds the disk image, publishes the release, and updates the [Homebrew tap](https://github.com/psyduckbuilds/homebrew-stickback) so `brew upgrade --cask stickback` picks up the new build.
 
-The tap update needs one repository secret, `TAP_TOKEN`: a fine-grained personal access token with **Contents: read and write** on `AnandRoy01/homebrew-stickback`. Without it the build still publishes the release and just skips the cask bump.
+The tap update needs one repository secret, `TAP_TOKEN`: a fine-grained personal access token with **Contents: read and write** on `psyduckbuilds/homebrew-stickback`. Without it the build still publishes the release and just skips the cask bump.
 
 ## Files
 
