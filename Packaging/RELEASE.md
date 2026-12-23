@@ -6,4 +6,6 @@ This is an early test build. If it isn't signed yet, your Mac will warn you the 
 2. Open **System Settings › Privacy & Security**, scroll down and click **Open Anyway** next to Stickback.
 3. Open it again and click **Open**.
 
+Still blocked, or told the app is damaged? Run `xattr -dr com.apple.quarantine /Applications/Stickback.app` in Terminal and open it again. Installing with Homebrew (`brew install --cask psyduckbuilds/stickback/stickback`) skips this warning altogether.
+
 Stickback lives in the menu bar, with no Dock icon. Press **Option-Space** to write your first note.
