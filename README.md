@@ -16,7 +16,7 @@ A Mac menu bar app for sticky notes that come back. Write one line, forget it, a
 brew install --cask psyduckbuilds/stickback/stickback
 ```
 
-Homebrew may ask whether you trust this cask. Type `y` to continue. The first time you open Stickback, your Mac shows a warning: [here's what to click](#first-time-you-open-it).
+Homebrew may ask whether you trust this cask. Type `y` to continue. The cask clears macOS's download quarantine flag for you, so Stickback opens without the "could not verify" warning.
 
 Update later with `brew upgrade --cask stickback`.
 
@@ -27,7 +27,7 @@ Needs macOS 13 or later, on Apple silicon or Intel.
 
 ## First time you open it
 
-Stickback isn't signed with a paid Apple developer account, so the first time you open it your Mac says **“Stickback” Not Opened** and that Apple could not verify it. This happens whether you use Homebrew or the disk image.
+Stickback isn't signed with a paid Apple developer account, so the first time you open it your Mac says **“Stickback” Not Opened** and that Apple could not verify it. This happens if you installed from the disk image. (Homebrew installs skip it.)
 
 <img src="assets/first-open-warning.png" alt="The macOS message: Stickback Not Opened, with the buttons Done and Move to Bin" width="260">
 
@@ -35,7 +35,15 @@ Stickback isn't signed with a paid Apple developer account, so the first time yo
 2. Open **System Settings › Privacy & Security** and scroll down to **Security**.
 3. Next to the message about Stickback, click **Open Anyway**, then confirm.
 
-You do this once. You may see it again after an update. If you'd rather not, you can read the code and [build it yourself](#build-it-yourself).
+You do this once. You may see it again after an update.
+
+**Still seeing the warning, or a message that Stickback is damaged?** Paste this into Terminal, then open Stickback again:
+
+```sh
+xattr -dr com.apple.quarantine /Applications/Stickback.app
+```
+
+It removes the "downloaded from the internet" flag macOS puts on the app. It also works instead of the steps above, if you prefer the terminal. You can also read the code and [build it yourself](#build-it-yourself).
 
 ## Build it yourself
 
