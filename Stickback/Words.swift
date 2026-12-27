@@ -111,6 +111,8 @@ struct Countdown: Codable, Equatable {
     /// Seconds left while paused.
     var left: Double?
     var rang = false
+    /// When the note was due before the timer started. Optional, so older files still open.
+    var was: Date?
 
     func remaining(at now: Date) -> Double {
         max(0, endsAt.map { $0.timeIntervalSince(now) } ?? left ?? 0)
@@ -148,8 +150,15 @@ struct Countdown: Codable, Equatable {
 extension Item {
     mutating func startTimer(_ seconds: Double, now: Date) {
         let end = now.addingTimeInterval(seconds)
-        countdown = Countdown(total: seconds, endsAt: end)
+        countdown = Countdown(total: seconds, endsAt: end, was: countdown == nil ? dueAt : countdown?.was)
         dueAt = end
+    }
+
+    /// Removing a timer is not a way to put a note off: it goes back to when it was due.
+    mutating func stopTimer(returnsAt date: Date) {
+        guard let timer = countdown else { return }
+        countdown = nil
+        if !timer.rang { dueAt = timer.was ?? date }
     }
 
     mutating func pauseTimer(now: Date, returnsAt date: Date) {

@@ -7,7 +7,7 @@ enum Status: String, Codable {
 }
 
 struct Item: Codable, Identifiable, Equatable {
-    /// How many times an item can be snoozed before it needs a real time.
+    /// How many times an item can be put off before it needs an answer.
     static let freeSnoozes = 2
 
     var id = UUID()
@@ -32,16 +32,15 @@ struct Item: Codable, Identifiable, Equatable {
     var isPinned: Bool { pinned ?? false }
     var mustCommit: Bool { snoozeCount >= Item.freeSnoozes }
 
-    /// Returns false when the free snoozes are used up.
-    mutating func snooze(until date: Date) -> Bool {
-        guard !mustCommit else { return false }
-        snoozeCount += 1
-        dueAt = date
-        countdown = nil
-        return true
+    /// It came back and is still waiting, even while a timer runs on it.
+    func hasReturned(by now: Date) -> Bool {
+        dueAt <= now || (countdown?.was.map { $0 <= now } ?? false)
     }
 
-    mutating func commit(to date: Date) {
+    /// Any new time given to a note that came back counts as putting it off, up to twice.
+    /// Changing the time before it is due does not.
+    mutating func move(to date: Date, now: Date) {
+        if hasReturned(by: now) && !mustCommit { snoozeCount += 1 }
         dueAt = date
         countdown = nil
     }
@@ -98,7 +97,7 @@ struct Schedule: Codable, Equatable {
         return .distantPast
     }
 
-    /// Where a new or snoozed item goes. Skips a review that is about to start,
+    /// Where a new or put-off item goes. Skips a review that is about to start,
     /// so something you just wrote does not bounce straight back.
     func nextReturn(from now: Date, calendar: Calendar = .current) -> Date {
         next(after: now.addingTimeInterval(30 * 60), calendar: calendar)

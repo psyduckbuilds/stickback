@@ -3,7 +3,7 @@ import SwiftUI
 
 // Controls are glass, notes are paper.
 
-/// A rounded note whose top corner folds further each time it is snoozed.
+/// A rounded note whose top corner folds further each time it is put off.
 struct PaperShape: Shape {
     var fold: CGFloat
     var radius: CGFloat = 12
@@ -27,12 +27,14 @@ struct PaperShape: Shape {
     }
 }
 
+/// The corner, turned over onto the note.
 struct FlapShape: Shape {
     func path(in rect: CGRect) -> Path {
+        let corner = CGPoint(x: rect.minX, y: rect.maxY)
         var path = Path()
         path.move(to: CGPoint(x: rect.minX, y: rect.minY))
         path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
-        path.addLine(to: CGPoint(x: rect.minX, y: rect.maxY))
+        path.addArc(tangent1End: corner, tangent2End: CGPoint(x: rect.minX, y: rect.minY), radius: rect.width * 0.18)
         path.closeSubpath()
         return path
     }
@@ -98,9 +100,9 @@ enum Paper {
                    ink: darkInk, appearance: .aqua)
     }
 
-    /// The first four are handed out to new notes. Add new papers at the end, because notes store the position.
+    /// Add new papers at the end, because notes store the position.
     static let themes = [
-        light("Yellow", 1.00, 0.90, 0.54),
+        light("Pale yellow", 1.00, 0.90, 0.54),
         light("Coral", 1.00, 0.76, 0.66),
         light("Blue", 0.66, 0.84, 0.94),
         light("Green", 0.75, 0.90, 0.77),
@@ -108,9 +110,14 @@ enum Paper {
         light("White", 0.98, 0.98, 0.97),
         PaperTheme(name: "Midnight", fill: NSColor(srgbRed: 0.12, green: 0.15, blue: 0.21, alpha: 1),
                    ink: NSColor(srgbRed: 0.92, green: 0.94, blue: 0.97, alpha: 1), appearance: .darkAqua),
-        PaperTheme(name: "Glass", fill: nil, ink: .labelColor, appearance: nil)
+        PaperTheme(name: "Glass", fill: nil, ink: .labelColor, appearance: nil),
+        light("Yellow", 1.00, 0.86, 0.38)
     ]
 
+    /// Every new note is plain and this color.
+    static let yellow = 8
+
+    /// Notes from before colors were saved keep the one they have always shown.
     static func themeIndex(_ item: Item) -> Int {
         if let index = item.colorIndex, themes.indices.contains(index) { return index }
         return Int(item.id.uuid.0) % 4
@@ -120,12 +127,13 @@ enum Paper {
 
     static func pattern(_ item: Item) -> Pattern { Pattern(rawValue: item.pattern ?? 1) ?? .plain }
 
-    static func fold(_ item: Item, size: CGFloat) -> CGFloat {
-        switch item.snoozeCount {
-        case 0: return 0
-        case 1: return size * 0.13
-        default: return size * 0.24
-        }
+    static func fold(_ item: Item) -> CGFloat { [0, 44, 78][min(max(item.snoozeCount, 0), 2)] }
+
+    /// How far words stay from the right edge while they are beside the fold.
+    static func inset(_ item: Item) -> CGFloat { max(0, fold(item) - 8) }
+
+    static func putOffLabel(_ count: Int) -> String? {
+        count <= 0 ? nil : count == 1 ? "Put off once" : "Put off twice"
     }
 
     /// A small round sample for the menu.
@@ -159,10 +167,18 @@ struct PaperNote<Content: View>: View {
     let fold: CGFloat
     let content: Content
 
-    init(_ item: Item, foldSize: CGFloat, @ViewBuilder content: () -> Content) {
+    init(_ item: Item, folds: Bool = true, @ViewBuilder content: () -> Content) {
         theme = Paper.theme(item)
         pattern = Paper.pattern(item)
-        fold = Paper.fold(item, size: foldSize)
+        fold = folds ? Paper.fold(item) : 0
+        self.content = content()
+    }
+
+    /// A sheet that is not a note yet.
+    init(_ theme: PaperTheme, @ViewBuilder content: () -> Content) {
+        self.theme = theme
+        pattern = .plain
+        fold = 0
         self.content = content()
     }
 
@@ -171,9 +187,20 @@ struct PaperNote<Content: View>: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .background(sheet)
             .overlay(alignment: .topTrailing) {
-                FlapShape().fill(theme.inkColor.opacity(0.2)).frame(width: fold, height: fold)
-                    .allowsHitTesting(false)
+                if fold > 0 { flap.frame(width: fold, height: fold).allowsHitTesting(false).accessibilityHidden(true) }
             }
+    }
+
+    /// Dark along the crease, light where the corner lifts off the paper.
+    private var flap: some View {
+        let isDark = theme.appearance == .darkAqua
+        return FlapShape().fill(theme.color)
+            .overlay(FlapShape().fill(LinearGradient(
+                stops: [.init(color: .black.opacity(isDark ? 0.35 : 0.26), location: 0.5),
+                        .init(color: .black.opacity(isDark ? 0.1 : 0.06), location: 0.72),
+                        .init(color: .white.opacity(isDark ? 0.16 : 0.6), location: 1)],
+                startPoint: .topTrailing, endPoint: .bottomLeading)))
+            .shadow(color: .black.opacity(0.24), radius: 4, x: -2, y: 3)
     }
 
     private var sheet: some View {
@@ -183,6 +210,10 @@ struct PaperNote<Content: View>: View {
                 Color.clear.glass(in: shape)
             } else {
                 shape.fill(theme.color).shadow(color: .black.opacity(0.25), radius: 7, y: 5)
+                // Light from the top left, as on the app icon.
+                shape.fill(LinearGradient(
+                    colors: [.white.opacity(theme.appearance == .darkAqua ? 0.06 : 0.3), .clear, .black.opacity(0.05)],
+                    startPoint: .topLeading, endPoint: .bottomTrailing))
             }
             PatternShape(pattern: pattern)
                 .fill(theme.inkColor.opacity(pattern == .dots ? 0.24 : 0.08))

@@ -22,9 +22,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     private let pickerState = PickerState()
     private let hotKey = HotKey()
 
-    private let capturePanel = FloatingPanel(size: NSSize(width: 708, height: 156))
+    private let capturePanel = FloatingPanel(size: NSSize(width: 608, height: 160))
     private let pickerPanel = FloatingPanel(size: NSSize(width: 340, height: 420))
-    private let toastPanel = FloatingPanel(size: NSSize(width: 264, height: 76))
+    private let toastPanel = FloatingPanel(size: NSSize(width: 400, height: 76))
     private let trayPanel = FloatingPanel(size: NSSize(width: 280, height: 112))
     /// Keyed by note, group, or "all" when every note shares one stack.
     private var stacks: [String: NoteStack] = [:]
@@ -163,7 +163,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     private func newItem(_ text: String) -> Item {
         var item = Item(text: text, createdAt: Date(), dueAt: returnDate())
         item.pinned = preferences.pinsNewNotes
-        item.pattern = preferences.pattern
+        item.colorIndex = Paper.yellow
+        item.pattern = Pattern.plain.rawValue
         return item
     }
 
@@ -487,8 +488,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         guard let item = store.item(id) else { return }
         switch action {
         case .done: decide(item, "Done") { $0.close(as: .done, at: Date()) }
-        case .drop: decide(item, "Dropped") { $0.close(as: .dropped, at: Date()) }
+        case .drop: decide(item, "Let go") { $0.close(as: .dropped, at: Date()) }
+        case .later: reschedule(item, to: returnDate())
         case .time: popUp(timeItems(for: item))
+        case .doNow:
+            store.recordDecision()
+            remember([item])
+            startTimer(10 * 60, on: id)
         case .pin:
             // An unpinned note leaves the screen, unless it is waiting for a decision.
             if item.isPinned && item.dueAt > Date() { shown.remove(id) } else { shown.insert(id) }
@@ -510,7 +516,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         case .stopTimer:
             let date = returnDate()
             shown.insert(id)
-            store.update(id) { $0.commit(to: date) }
+            store.update(id) { $0.stopTimer(returnsAt: date) }
         }
     }
 
@@ -529,7 +535,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     }
 
     private func reschedule(_ item: Item, to date: Date) {
-        decide(item, "Back \(date.returnLabel)") { $0.commit(to: date) }
+        var moved = item
+        moved.move(to: date, now: Date())
+        let label = moved.snoozeCount > item.snoozeCount ? Paper.putOffLabel(moved.snoozeCount) : nil
+        decide(item, (label.map { $0 + ", back " } ?? "Back ") + date.returnLabel) { $0.move(to: date, now: Date()) }
     }
 
     // MARK: Editing on the note
@@ -663,25 +672,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     }
 
     private func timeItems(for item: Item) -> [NSMenuItem] {
-        let isDue = item.dueAt <= Date()
-        // Only sending a returned note to the next review counts as a snooze.
-        let outOfSnoozes = isDue && item.mustCommit
-        return timeItems(current: max(item.dueAt, Date()), outOfSnoozes: outOfSnoozes, nextReview: { [weak self] in
+        // Put off twice, a note needs a real date, so the quick ways out are gone.
+        let isLast = NoteFooter.needsDecision(item)
+        return timeItems(current: max(item.dueAt, Date()), needsDate: isLast, nextReview: { [weak self] in
             guard let self = self else { return }
-            let date = self.returnDate()
-            if isDue {
-                self.decide(item, "Back \(date.returnLabel)") { _ = $0.snooze(until: date) }
-            } else {
-                self.reschedule(item, to: date)
-            }
+            self.reschedule(item, to: self.returnDate())
         }, pick: { [weak self] in self?.reschedule(item, to: $0) })
     }
 
-    private func timeItems(current: Date, outOfSnoozes: Bool = false, nextReview: @escaping () -> Void,
+    private func timeItems(current: Date, needsDate: Bool = false, nextReview: @escaping () -> Void,
                            pick: @escaping (Date) -> Void, then: @escaping () -> Void = {}) -> [NSMenuItem] {
-        let title = outOfSnoozes ? "Next review (snoozed twice, pick a time)" : "Next review, \(returnDate().returnLabel)"
-        var items: [NSMenuItem] = [ActionItem(title, enabled: !outOfSnoozes, run: nextReview), .separator()]
-        for choice in TimeChoice.all(now: Date()) {
+        var items: [NSMenuItem] = needsDate ? []
+            : [ActionItem("Next review, \(returnDate().returnLabel)", run: nextReview), .separator()]
+        // The first two choices are in 20 minutes and in 1 hour.
+        for choice in TimeChoice.all(now: Date()).dropFirst(needsDate ? 2 : 0) {
             items.append(ActionItem("\(choice.title), \(choice.date.formatted(date: .omitted, time: .shortened))") {
                 pick(choice.date)
             })
@@ -707,14 +711,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         items.append(submenu("Timer", [5, 10, 25, 45, 60].map { minutes in
             ActionItem("\(minutes) minutes") { [weak self] in self?.startTimer(Double(minutes) * 60, on: item.id) }
         }))
-        let colors: [NSMenuItem] = Paper.themes.enumerated().map { index, theme in
-            ActionItem(theme.name, checked: Paper.themeIndex(item) == index, image: Paper.swatch(theme)) { [weak self] in
+        let order = [Paper.yellow] + Paper.themes.indices.filter { $0 != Paper.yellow }
+        let colors: [NSMenuItem] = order.map { index in
+            let theme = Paper.themes[index]
+            return ActionItem(theme.name, checked: Paper.themeIndex(item) == index, image: Paper.swatch(theme)) { [weak self] in
                 self?.store.update(item.id) { $0.colorIndex = index }
             }
         }
         let patterns: [NSMenuItem] = Pattern.allCases.map { pattern in
             ActionItem(pattern.name, checked: Paper.pattern(item) == pattern) { [weak self] in
-                self?.preferences.pattern = pattern.rawValue
                 self?.store.update(item.id) { $0.pattern = pattern.rawValue }
             }
         }
@@ -725,11 +730,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         for link in item.links.prefix(5) {
             items.append(ActionItem("Open \(Links.short(link))") { NSWorkspace.shared.open(link) })
         }
-        if stack(showing: item.id) != nil && !item.isPinned {
-            items.append(ActionItem("Hide until the next review") { [weak self] in self?.putAway(item.id) })
+        // A note that came back needs an answer, so it cannot be hidden for free.
+        if stack(showing: item.id) != nil && !item.isPinned && !item.hasReturned(by: Date()) {
+            items.append(ActionItem("Hide until it comes back") { [weak self] in self?.putAway(item.id) })
         }
         items.append(.separator())
-        items.append(ActionItem("Drop") { [weak self] in self?.perform(.drop, on: item.id) })
+        if NoteFooter.needsDecision(item) {
+            items.append(ActionItem("Done") { [weak self] in self?.perform(.done, on: item.id) })
+        }
+        items.append(ActionItem("Let it go") { [weak self] in self?.perform(.drop, on: item.id) })
         return items
     }
 

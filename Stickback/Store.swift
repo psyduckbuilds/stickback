@@ -109,15 +109,11 @@ final class Preferences: ObservableObject {
     /// Returning notes hide their words until clicked, for screen sharing.
     @Published var arrivesFaceDown: Bool { didSet { write(arrivesFaceDown, "arrivesFaceDown") } }
 
-    /// The background last chosen, used for new notes.
-    @Published var pattern: Int { didSet { write(pattern, "pattern") } }
-
     /// Shows every note on the screen as one stack to swipe through.
     @Published var stacksNotes: Bool { didSet { write(stacksNotes, "stacksNotes") } }
 
     init() {
         stacksNotes = Preferences.read("stacksNotes") ?? false
-        pattern = Preferences.read("pattern") ?? 1
         pinsNewNotes = Preferences.read("pinsNewNotes") ?? false
         arrivesFaceDown = Preferences.read("arrivesFaceDown") ?? false
         schedule = Preferences.read("schedule") ?? Schedule()

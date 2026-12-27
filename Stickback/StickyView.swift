@@ -50,7 +50,7 @@ struct StackView: View {
         ZStack {
             // The edge of the next note shows there is more underneath.
             if stack.ids.count > 1, let next = nextItem {
-                PaperNote(next, foldSize: 0) { Color.clear }
+                PaperNote(next, folds: false) { Color.clear }
                     .padding(.horizontal, StickyView.margin + 7)
                     .padding(.top, StickyView.margin + 20)
                     .padding(.bottom, StickyView.margin - 6)
@@ -121,15 +121,20 @@ struct StickyView: View {
         let words = text ?? item.text
         let width = CGFloat(item.size?.width ?? 264)
         let font = NoteFont.font(words)
+        let clear = Paper.fold(item) - 14 - (hasHeader ? headerHeight : 0)
         var height: CGFloat = 0
         for line in Checklist.lines(words) {
             let shown = text == nil ? Links.pieces(line.text).map { $0.text }.joined() : line.text
-            let room = width - margin * 2 - 32 - Paper.fold(item, size: 170) - (line.checked == nil ? 0 : 26)
+            // While editing, every line keeps clear of the fold.
+            let inset = text != nil || height < clear ? Paper.inset(item) : 0
+            let room = width - margin * 2 - 32 - inset - (line.checked == nil ? 0 : 26)
             let bounds = ((shown.isEmpty ? " " : shown) as NSString).boundingRect(
                 with: NSSize(width: room, height: 10_000), options: [.usesLineFragmentOrigin, .usesFontLeading],
                 attributes: [.font: font])
             height += ceil(bounds.height) + 6
         }
+        if item.snoozeCount > 0 { height += 22 }
+        if NoteFooter.needsDecision(item) { height += item.countdown == nil ? 8 : 36 }
         let fitted = min(max(height + 104 + margin * 2, 216) + (hasHeader ? headerHeight : 0), 640)
         return NSSize(width: width, height: max(fitted, CGFloat(item.size?.height ?? 0)))
     }
@@ -139,7 +144,8 @@ struct StickyView: View {
             let hidden = state.faceDown.contains(id)
             let isEditing = state.editing == id && !state.editsInWindow
             let theme = Paper.theme(item)
-            PaperNote(item, foldSize: 170) {
+            let hasHeader = item.group != nil || stack.ids.count > 1
+            PaperNote(item) {
                 ZStack(alignment: .topLeading) {
                     // Under the words, which let clicks through: this is what you drag.
                     Surface(onDoubleClick: { if !isEditing { act(id, hidden ? .reveal : .edit) } },
@@ -147,9 +153,9 @@ struct StickyView: View {
                             onDrop: { if !isEditing { act(id, .append($0)) } })
                     if hidden { back(theme) }
                     VStack(alignment: .leading, spacing: 10) {
-                        if item.group != nil || stack.ids.count > 1 {
+                        if hasHeader {
                             StackHeader(stack: stack, item: item, onStep: onStep)
-                                .padding(.trailing, Paper.fold(item, size: 170))
+                                .padding(.trailing, Paper.inset(item))
                         }
                         if hidden {
                             Spacer(minLength: 0)
@@ -159,12 +165,11 @@ struct StickyView: View {
                             NoteEditor(state: state, theme: theme,
                                        onSave: { act(id, .save) }, onCancel: { act(id, .cancel) })
                                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                                .padding(.trailing, Paper.fold(item, size: 170))
+                                .padding(.trailing, Paper.inset(item))
                             EditingButtons(state: state, theme: theme,
                                            onSave: { act(id, .save) }, onCancel: { act(id, .cancel) })
                         } else {
-                            NoteBody(item: item, act: act)
-                                .padding(.trailing, Paper.fold(item, size: 170))
+                            NoteBody(item: item, top: hasHeader ? 14 + StickyView.headerHeight : 14, act: act)
                                 .frame(maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .topLeading)
                                 .clipped()
                             NoteFooter(item: item, act: act)

@@ -58,15 +58,16 @@ There is no Dock icon. Look for the arrow in the menu bar. Needs macOS 13 or lat
 - Click the time under the line to change it, or type one at the end: `tomorrow 4pm`, `thu 16:30`, `in 20m`.
 - The pin in the line keeps new notes on the screen as sticky notes.
 - Notes that come back appear as sticky notes. Drag them anywhere, double-click to edit the words right on the note, right-click for more.
-- **Done** closes a note. **Later** or the time on the note changes when it returns.
-- Sending a returned note to "Next review" is a snooze. After two, you pick a time or drop it.
+- **Done** closes a note. **Later** sends it to the next review, and **Pick a time** lets you choose another.
+- Giving a returned note any new time counts as putting it off, and its corner folds further. Changing the time before it is due is free.
+- After two put-offs, Later is gone: **Do it now** starts a 10 minute timer, **Set a date** brings it back on a day you choose, and **Let it go** closes it.
 - **Resize** a note from its bottom right corner. "Fit to words" in the menu puts it back.
 - **Checklist:** type `list` and Return, or `list: milk, eggs` in the capture bar.
 - **Timer:** type `timer 10m tea`, or pick one from the menu. The note rings when it ends.
 - **Groups:** drop one note on another, or use Group in the menu. A group is one stack: swipe with two fingers to turn it.
 - **Stack notes together** in the menu bar puts every note on the screen into one stack.
 - **Links** are shortened. Click one to open it.
-- **Background** in the menu has eight papers and four patterns.
+- **Background** in the menu has nine papers and four patterns. New notes are plain yellow.
 - Drag text or a link near the menu bar icon to make a note, or onto a note to add to it.
 
 Clicking a note never takes the keyboard from the app you are in.

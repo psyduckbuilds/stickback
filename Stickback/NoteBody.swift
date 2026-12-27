@@ -2,21 +2,53 @@ import AppKit
 import SwiftUI
 
 enum NoteAction {
-    case done, drop, time, pin, more, edit, save, cancel, reveal
+    case done, drop, later, time, doNow, pin, more, edit, save, cancel, reveal
     case append(String)
     case tick(Int)
     case open(URL)
     case toggleTimer, extendTimer, stopTimer
 }
 
+/// Stacks lines, keeping only those beside the fold away from it.
+struct FoldedLines: Layout {
+    static let spacing: CGFloat = 5
+    let inset: CGFloat
+    /// How far down the fold reaches, from the top of the first line.
+    let clear: CGFloat
+
+    private func frames(_ width: CGFloat, _ lines: Subviews) -> [CGRect] {
+        var y: CGFloat = 0
+        return lines.map { line in
+            let room = max(40, width - (y < clear ? inset : 0))
+            let size = line.sizeThatFits(ProposedViewSize(width: room, height: nil))
+            defer { y += size.height + FoldedLines.spacing }
+            return CGRect(x: 0, y: y, width: room, height: size.height)
+        }
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let width = proposal.width ?? 200
+        return CGSize(width: width, height: frames(width, subviews).last?.maxY ?? 0)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        for (line, frame) in zip(subviews, frames(bounds.width, subviews)) {
+            line.place(at: CGPoint(x: bounds.minX, y: bounds.minY + frame.minY),
+                       proposal: ProposedViewSize(width: frame.width, height: frame.height))
+        }
+    }
+}
+
 /// The words of a note: text, boxes to tick, and short links to click.
 struct NoteBody: View {
     let item: Item
+    /// The space between the top of the paper and the first line.
+    var top: CGFloat = 14
     let act: (UUID, NoteAction) -> Void
 
     var body: some View {
         let theme = Paper.theme(item)
-        VStack(alignment: .leading, spacing: 5) {
+        FoldedLines(inset: Paper.inset(item), clear: Paper.fold(item) - top) {
             ForEach(Array(Checklist.lines(item.text).enumerated()), id: \.offset) { index, line in
                 if let checked = line.checked {
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
@@ -34,6 +66,13 @@ struct NoteBody: View {
                 } else {
                     words(line.text, theme: theme, ticked: false)
                 }
+            }
+            if let label = Paper.putOffLabel(item.snoozeCount) {
+                Text(label)
+                    .font(.system(size: 12, weight: .semibold, design: .rounded))
+                    .foregroundColor(theme.quietInk)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .allowsHitTesting(false)
             }
         }
         .font(Font(NoteFont.font(item.text) as CTFont))
@@ -73,7 +112,7 @@ struct TimeLabel: View {
     var body: some View {
         HStack(spacing: 4) {
             Image(systemName: "clock")
-            Text(item.dueAt <= Date() ? "Came back" : "Back \(item.dueAt.returnLabel)")
+            Text(item.dueAt <= Date() ? "Pick a time" : "Back \(item.dueAt.returnLabel)")
             Image(systemName: "chevron.down").font(.system(size: 8, weight: .bold))
         }
         .font(.system(size: 11, weight: .semibold, design: .rounded))
@@ -140,21 +179,37 @@ struct NoteFooter: View {
     let item: Item
     let act: (UUID, NoteAction) -> Void
 
+    /// Put off twice and back again: Later is gone.
+    static func needsDecision(_ item: Item, now: Date = Date()) -> Bool { item.mustCommit && item.dueAt <= now }
+
     var body: some View {
         let theme = Paper.theme(item)
+        let decides = NoteFooter.needsDecision(item)
         VStack(alignment: .leading, spacing: 8) {
             if let countdown = item.countdown {
                 TimerRow(item: item, countdown: countdown, act: act)
-            } else {
+            } else if !decides {
                 Button { act(item.id, .time) } label: { TimeLabel(item: item) }
                     .buttonStyle(.plain)
                     .help("Change the time")
             }
+            if decides {
+                HStack(spacing: 6) {
+                    if item.countdown == nil {
+                        button("Do it now", .doNow, theme, filled: true).help("Starts a 10 minute timer")
+                    } else {
+                        button("Done", .done, theme, filled: true)
+                    }
+                    button("Set a date", .time, theme)
+                }
+            }
             HStack(spacing: 6) {
-                Button("Done") { act(item.id, .done) }
-                    .buttonStyle(PaperButtonStyle(theme: theme, filled: true))
-                Button("Later") { act(item.id, .time) }
-                    .buttonStyle(PaperButtonStyle(theme: theme))
+                if decides {
+                    button("Let it go", .drop, theme)
+                } else {
+                    button("Done", .done, theme, filled: true)
+                    if item.dueAt <= Date() { button("Later", .later, theme).help("Back at the next review") }
+                }
                 Spacer(minLength: 0)
                 Button { act(item.id, .pin) } label: { Image(systemName: item.isPinned ? "pin.fill" : "pin") }
                     .buttonStyle(PaperButtonStyle(theme: theme))
@@ -166,5 +221,9 @@ struct NoteFooter: View {
                     .accessibilityLabel("More")
             }
         }
+    }
+
+    private func button(_ title: String, _ action: NoteAction, _ theme: PaperTheme, filled: Bool = false) -> some View {
+        Button(title) { act(item.id, action) }.buttonStyle(PaperButtonStyle(theme: theme, filled: filled))
     }
 }

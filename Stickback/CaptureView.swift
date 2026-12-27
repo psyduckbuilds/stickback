@@ -20,44 +20,54 @@ struct CaptureView: View {
     let onSave: () -> Void
     let onCancel: () -> Void
 
+    private let theme = Paper.themes[Paper.yellow]
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 10) {
-                TextField("What should come back to you?", text: $draft.text)
+        PaperNote(theme) {
+            VStack(alignment: .leading, spacing: 0) {
+                TextField("Note", text: $draft.text,
+                          prompt: Text("What should come back?").foregroundColor(theme.inkColor.opacity(0.6)))
                     .textFieldStyle(.plain)
-                    .font(.system(size: 21, weight: .medium))
+                    .font(.system(size: 24, weight: .bold, design: .rounded))
+                    .foregroundColor(theme.inkColor)
                     .onSubmit(onSave)
                     .onExitCommand(perform: onCancel)
-                Button { preferences.pinsNewNotes.toggle() } label: {
-                    Image(systemName: preferences.pinsNewNotes ? "pin.fill" : "pin")
+                Spacer(minLength: 0)
+                HStack(spacing: 6) {
+                    Button(action: onTime) {
+                        HStack(spacing: 5) {
+                            Image(systemName: "clock")
+                            Text(hint)
+                            Image(systemName: "chevron.down").font(.system(size: 9, weight: .bold))
+                        }
+                        .font(.system(size: 13, weight: .semibold, design: .rounded))
+                        .foregroundColor(theme.quietInk)
+                        .frame(height: 28)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .help("Change the time")
+                    Spacer(minLength: 8)
+                    Button { preferences.pinsNewNotes.toggle() } label: {
+                        Image(systemName: preferences.pinsNewNotes ? "pin.fill" : "pin")
+                    }
+                    .buttonStyle(PaperButtonStyle(theme: theme))
+                    .help(preferences.pinsNewNotes ? "New notes stay on the screen" : "Keep new notes on the screen")
+                    .accessibilityLabel("Pin new notes to the screen")
+                    .accessibilityValue(preferences.pinsNewNotes ? "On" : "Off")
+                    Button("Save", action: onSave)
+                        .buttonStyle(PaperButtonStyle(theme: theme, filled: true))
+                        .disabled(draft.text.isEmpty)
                 }
-                .buttonStyle(PillStyle(fills: false))
-                .help(preferences.pinsNewNotes ? "New notes stay on the screen" : "Keep new notes on the screen")
-                .accessibilityLabel("Pin new notes to the screen")
-                .accessibilityValue(preferences.pinsNewNotes ? "On" : "Off")
-                Button("Save", action: onSave)
-                    .buttonStyle(PillStyle(prominent: true, fills: false))
-                    .disabled(draft.text.isEmpty)
             }
-            Button(action: onTime) {
-                HStack(spacing: 5) {
-                    Image(systemName: "clock")
-                    Text(hint)
-                    Image(systemName: "chevron.down").font(.system(size: 9, weight: .bold))
-                }
-                .font(.system(size: 13, weight: .medium))
-                .padding(.vertical, 3)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .help("Change the time")
+            .padding(.leading, 22)
+            .padding(.trailing, 16)
+            .padding(.top, 18)
+            .padding(.bottom, 14)
         }
-        .padding(.leading, 24)
-        .padding(.trailing, 16)
-        .padding(.vertical, 14)
-        .glassPanel(radius: 28)
+        // The paper is light in dark mode too, and so is its cursor and selection.
+        .environment(\.colorScheme, .light)
         .padding(24)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     private var hint: String {

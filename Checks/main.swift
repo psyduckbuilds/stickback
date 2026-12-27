@@ -26,12 +26,15 @@ check("weekdays only: Friday night to Monday", weekdays.nextReturn(from: at(25, 
 check("weekdays only: looks back past weekend", weekdays.previous(atOrBefore: at(27, 12), calendar: calendar) == at(25, 18))
 
 var item = Item(text: "Send the invoice", createdAt: at(21, 10), dueAt: at(21, 13))
-check("first snooze allowed", item.snooze(until: at(21, 18)))
-check("second snooze allowed", item.snooze(until: at(22, 13)))
-check("third snooze refused", !item.snooze(until: at(22, 18)))
-check("refused snooze changes nothing", item.dueAt == at(22, 13) && item.snoozeCount == 2)
-item.commit(to: at(23, 9))
-check("commit sets the time", item.dueAt == at(23, 9) && item.mustCommit)
+item.move(to: at(21, 18), now: at(21, 11))
+check("changing the time before it is due is free", item.dueAt == at(21, 18) && item.snoozeCount == 0)
+item.move(to: at(21, 18, 20), now: at(21, 18))
+check("any new time after it came back is a put-off", item.dueAt == at(21, 18, 20) && item.snoozeCount == 1)
+check("one put-off is not a decision yet", !item.mustCommit)
+item.move(to: at(22, 13), now: at(21, 19))
+check("twice needs a decision", item.snoozeCount == 2 && item.mustCommit)
+item.move(to: at(23, 9), now: at(22, 13))
+check("a date can still be set, with no more folds", item.dueAt == at(23, 9) && item.snoozeCount == 2)
 
 let waiting = Item(text: "Reply to Sam", createdAt: at(21, 10), dueAt: at(21, 13))
 func prompts(_ items: [Item], now: Date, last: Date) -> Bool {
@@ -105,8 +108,24 @@ timed.pauseTimer(now: at(21, 10, 4), returnsAt: at(21, 13))
 check("pausing keeps the time left", timed.countdown?.remaining(at: at(21, 11)) == 360 && timed.dueAt == at(21, 13))
 timed.resumeTimer(now: at(21, 11))
 check("resuming carries on", timed.dueAt == at(21, 11, 6))
-timed.commit(to: at(22, 10))
-check("choosing a time removes the timer", timed.countdown == nil)
+timed.move(to: at(22, 10), now: at(21, 11))
+check("choosing a time removes the timer", timed.countdown == nil && timed.snoozeCount == 0)
+
+var working = Item(text: "Cancel the gym", createdAt: at(21, 10), dueAt: at(21, 13), snoozeCount: 1)
+working.startTimer(600, now: at(21, 13))
+var dodged = working
+dodged.move(to: at(22, 10), now: at(21, 13, 5))
+check("a timer does not hide a put-off", dodged.snoozeCount == 2)
+var stopped = working
+stopped.stopTimer(returnsAt: at(21, 18))
+check("removing a timer leaves the note waiting", stopped.countdown == nil && stopped.dueAt == at(21, 13))
+working.countdown?.rang = true
+working.startTimer(300, now: at(21, 13, 10))
+check("five more minutes remembers when it was due", working.countdown?.was == at(21, 13))
+var tea = Item(text: "Tea", createdAt: at(21, 10), dueAt: at(21, 13))
+tea.startTimer(180, now: at(21, 10))
+tea.stopTimer(returnsAt: at(21, 18))
+check("removing a timer early keeps the review", tea.dueAt == at(21, 13))
 
 var first = Item(text: "A", createdAt: at(21, 10), dueAt: at(21, 13))
 first.group = "Group 1"
@@ -118,6 +137,11 @@ let old = """
 """
 let opened = try? JSONDecoder().decode(Item.self, from: Data(old.utf8))
 check("opens notes saved by older versions", opened?.text == "Old note" && opened?.isPinned == false)
+let oldTimer = """
+{"id":"6F9619FF-8B86-D011-B42D-00C04FC964FF","text":"Tea","createdAt":0,"dueAt":60,"snoozeCount":2,"status":"dropped","countdown":{"total":60,"left":30,"rang":false}}
+"""
+let openedTimer = try? JSONDecoder().decode(Item.self, from: Data(oldTimer.utf8))
+check("opens timers and dropped notes from older versions", openedTimer?.countdown?.left == 30 && openedTimer?.status == .dropped)
 
 print(failures == 0 ? "All checks passed." : "\(failures) check(s) failed.")
 exit(failures == 0 ? 0 : 1)

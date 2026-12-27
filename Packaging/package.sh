@@ -18,8 +18,8 @@ cd "$(dirname "$0")/.."
 # macOS ties people's saved notes to it.
 NAME="${NAME:-Stickback}"
 BUNDLE_ID="${BUNDLE_ID:-in.anandcodes.stickback}"
-VERSION="${VERSION:-0.1.3}"
-BUILD="${BUILD:-1}"            # Raise by one for every copy you give out.
+VERSION="${VERSION:-0.2.0}"
+BUILD="${BUILD:-2}"            # Raise by one for every copy you give out.
 SOURCES="${SOURCES:-Stickback}"
 ENTITLEMENTS="${ENTITLEMENTS:-Stickback.entitlements}"
 ARCHS="${ARCHS:-arm64 x86_64}" # Apple silicon and Intel.
