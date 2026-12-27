@@ -3,10 +3,10 @@
 A Mac menu bar app for sticky notes that come back. Write one line, forget it, and it returns to your screen until you deal with it.
 
 <p align="center">
-  <img src="assets/stickback-intro.gif" alt="Stickback — write a note, forget it, and it comes back until you deal with it" width="760">
+  <img src="assets/stickback-intro.webp" alt="Stickback — write a note, forget it, and it comes back until you deal with it" width="760">
 </p>
 
-<p align="center"><a href="assets/stickback-intro.mp4">▶ Watch the 30-second intro with sound</a></p>
+<p align="center"><a href="assets/stickback-intro.mp4">▶ Watch the intro with sound</a></p>
 
 ## Install
 
